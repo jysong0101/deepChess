@@ -148,7 +148,7 @@ export function createBoardApp({
         if (nodeId === null || nodeId === undefined) {
             store.setCurrentNode(null);
             game.load(store.getState().initialFen);
-            board.position(store.getState().initialFen);
+            board.position(store.getState().initialFen, false);
             evaluateGameStatus();
             renderCurrentNode(shouldScroll);
             return;
@@ -160,7 +160,7 @@ export function createBoardApp({
         }
         store.setCurrentNode(nodeId);
         game.load(node.fen);
-        board.position(node.fen);
+        board.position(node.fen, false);
         evaluateGameStatus(
             game,
             nodeId === loadedMainLineEndNodeId ? loadedGameResult : null,
