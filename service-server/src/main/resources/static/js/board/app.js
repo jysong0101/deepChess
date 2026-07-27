@@ -213,11 +213,10 @@ export function createBoardApp({
         return undefined;
     };
 
-    const commitMove = (source, target, promotion) => {
+    const commitMove = (source, target, promotion, syncBoard = false) => {
         const state = store.getState();
         const move = game.move({ from: source, to: target, promotion });
         if (move === null) {
-            board.position(game.fen());
             return false;
         }
 
@@ -234,14 +233,18 @@ export function createBoardApp({
             loadedGameResult = null;
             evaluateGameStatus();
             renderCurrentNode(true);
-            board.position(game.fen());
+            if (syncBoard) {
+                board.position(game.fen(), false);
+            }
             return true;
         }
 
         renderTree();
         loadedGameResult = null;
         evaluateGameStatus();
-        board.position(game.fen());
+        if (syncBoard) {
+            board.position(game.fen(), false);
+        }
         queue.enqueue({
             nodeId: node.id,
             fen: node.fen,
@@ -255,7 +258,7 @@ export function createBoardApp({
     const closePromotion = () => {
         pendingPromotion = null;
         elements.promotionModal.hidden = true;
-        board.position(game.fen());
+        board.position(game.fen(), false);
         promotionReturnFocus?.focus?.();
         promotionReturnFocus = null;
     };
@@ -271,7 +274,7 @@ export function createBoardApp({
         const { source, target } = pendingPromotion;
         pendingPromotion = null;
         elements.promotionModal.hidden = true;
-        commitMove(source, target, piece);
+        commitMove(source, target, piece, true);
         promotionReturnFocus = null;
     };
 
