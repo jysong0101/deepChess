@@ -7,7 +7,7 @@ import {
 } from "./api/game-api.js";
 import { SNAPBACK, STANDARD_INITIAL_FEN } from "./constants.js";
 import { buildImportPayload, detectImportType, extractGameResult } from "./domain/game-import.js";
-import { getGameStatus } from "./domain/game-status.js";
+import { findKingSquare, getGameStatus } from "./domain/game-status.js";
 import { addNodeToTree, buildTreeFromApi, createGameNode } from "./domain/game-tree.js";
 import { getPromotionColor, PROMOTION_PIECES } from "./domain/promotion.js";
 import {
@@ -18,7 +18,11 @@ import {
 import { createAnalysisQueue } from "./services/analysis-queue.js";
 import { createBoardStore } from "./state.js";
 import { renderEvaluation, renderRecommendations } from "./ui/analysis-view.js";
-import { clearLegalMoves, showLegalMoves } from "./ui/board-view.js";
+import {
+    clearLegalMoves,
+    renderCheckmateMarker,
+    showLegalMoves,
+} from "./ui/board-view.js";
 import { createSaveDialog } from "./ui/save-dialog.js";
 import {
     renderGameResult,
@@ -81,6 +85,10 @@ export function createBoardApp({
     const evaluateGameStatus = (targetGame = game, pgnResult = null) => {
         const status = getGameStatus(targetGame, pgnResult);
         publishGameStatus(status);
+        const kingSquare = status.type === "checkmate"
+            ? findKingSquare(targetGame.fen(), targetGame.turn())
+            : null;
+        renderCheckmateMarker(elements.board, kingSquare);
         return status;
     };
 
@@ -385,6 +393,7 @@ export function createBoardApp({
             board.start();
             elements.history.replaceChildren();
             renderGameResult(elements.gameResult, null);
+            renderCheckmateMarker(elements.board, null);
             renderEvaluation(
                 { fill: elements.evalFill, text: elements.evalText },
                 "0.0",

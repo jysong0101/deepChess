@@ -10,6 +10,25 @@ function terminal(type, label, result = "1/2-1/2") {
     return { type, label, result, terminal: true };
 }
 
+export function findKingSquare(fen, color) {
+    const target = color === "w" ? "K" : "k";
+    const ranks = fen.split(" ")[0].split("/");
+    for (let rankIndex = 0; rankIndex < ranks.length; rankIndex += 1) {
+        let fileIndex = 0;
+        for (const token of ranks[rankIndex]) {
+            if (/\d/.test(token)) {
+                fileIndex += Number.parseInt(token, 10);
+            } else {
+                if (token === target) {
+                    return `${String.fromCharCode(97 + fileIndex)}${8 - rankIndex}`;
+                }
+                fileIndex += 1;
+            }
+        }
+    }
+    return null;
+}
+
 export function getGameStatus(game, pgnResult = null) {
     if (call(game, "in_checkmate")) {
         const whiteWon = game.turn() === "b";

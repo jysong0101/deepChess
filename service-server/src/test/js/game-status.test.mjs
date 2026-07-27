@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getGameStatus } from "../../main/resources/static/js/board/domain/game-status.js";
+import {
+    findKingSquare,
+    getGameStatus,
+} from "../../main/resources/static/js/board/domain/game-status.js";
 import { createBoardStore } from "../../main/resources/static/js/board/state.js";
 
 function game({
@@ -68,4 +71,10 @@ test("새 게임 초기화 시 종료 상태를 지운다", () => {
     store.setState({ gameStatus: getGameStatus(game({ stalemate: true })) });
     store.resetGame({ gameId: 2 });
     assert.equal(store.getState().gameStatus, null);
+});
+
+test("체크메이트 킹의 칸을 FEN에서 찾는다", () => {
+    const fen = "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1";
+    assert.equal(findKingSquare(fen, "b"), "h8");
+    assert.equal(findKingSquare(fen, "w"), "g6");
 });
