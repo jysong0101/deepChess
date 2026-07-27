@@ -69,6 +69,8 @@ export function createBoardApp({
     let board;
     let pendingPromotion = null;
     let promotionReturnFocus = null;
+    let loadedMainLineEndNodeId = null;
+    let loadedGameResult = null;
 
     const publishGameStatus = (status) => {
         store.setState({ gameStatus: status });
@@ -147,6 +149,7 @@ export function createBoardApp({
             store.setCurrentNode(null);
             game.load(store.getState().initialFen);
             board.position(store.getState().initialFen);
+            evaluateGameStatus();
             renderCurrentNode(shouldScroll);
             return;
         }
@@ -158,6 +161,10 @@ export function createBoardApp({
         store.setCurrentNode(nodeId);
         game.load(node.fen);
         board.position(node.fen);
+        evaluateGameStatus(
+            game,
+            nodeId === loadedMainLineEndNodeId ? loadedGameResult : null,
+        );
         renderCurrentNode(shouldScroll);
     };
 
@@ -224,6 +231,7 @@ export function createBoardApp({
         store.addTreeNode(result);
 
         if (!result.added) {
+            loadedGameResult = null;
             evaluateGameStatus();
             renderCurrentNode(true);
             board.position(game.fen());
@@ -231,6 +239,7 @@ export function createBoardApp({
         }
 
         renderTree();
+        loadedGameResult = null;
         evaluateGameStatus();
         board.position(game.fen());
         queue.enqueue({
@@ -333,11 +342,8 @@ export function createBoardApp({
         queue.clear();
         store.replaceTree(tree);
         renderTree();
-        const lastNodeId = findLastMainLineNodeId(tree.nodes, tree.rootNodeId);
-        const statusGame = lastNodeId
-            ? new ChessConstructor(tree.nodes[lastNodeId].fen)
-            : new ChessConstructor(store.getState().initialFen);
-        evaluateGameStatus(statusGame, pgnResult);
+        loadedMainLineEndNodeId = findLastMainLineNodeId(tree.nodes, tree.rootNodeId);
+        loadedGameResult = pgnResult;
         moveFirst();
         queue.enqueueAll(tree.analysisTasks);
         queue.start();
@@ -348,6 +354,8 @@ export function createBoardApp({
             const response = await createGame();
             queue.clear();
             store.resetGame({ gameId: response.gameId });
+            loadedMainLineEndNodeId = null;
+            loadedGameResult = null;
             game.reset();
             board.start();
             elements.history.replaceChildren();
