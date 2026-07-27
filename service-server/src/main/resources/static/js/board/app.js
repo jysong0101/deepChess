@@ -71,6 +71,7 @@ export function createBoardApp({
     let promotionReturnFocus = null;
     let loadedMainLineEndNodeId = null;
     let loadedGameResult = null;
+    let navigationAnimating = false;
 
     const publishGameStatus = (status) => {
         store.setState({ gameStatus: status });
@@ -129,6 +130,24 @@ export function createBoardApp({
         renderRecommendations(elements.recommendations, node?.analysisDetail ?? null);
     };
 
+    const renderNavigatedPosition = (fen) => {
+        if (board.fen() === fen.split(" ")[0]) {
+            navigationAnimating = false;
+            board.position(fen, false);
+            return;
+        }
+        if (navigationAnimating) {
+            window.jQuery(elements.board)
+                .find(".piece-417db")
+                .stop(true, true);
+            navigationAnimating = false;
+            board.position(fen, false);
+            return;
+        }
+        navigationAnimating = true;
+        board.position(fen, true);
+    };
+
     const queue = createAnalysisQueue({
         analyzePosition,
         getState: store.getState,
@@ -148,7 +167,7 @@ export function createBoardApp({
         if (nodeId === null || nodeId === undefined) {
             store.setCurrentNode(null);
             game.load(store.getState().initialFen);
-            board.position(store.getState().initialFen, false);
+            renderNavigatedPosition(store.getState().initialFen);
             evaluateGameStatus();
             renderCurrentNode(shouldScroll);
             return;
@@ -160,7 +179,7 @@ export function createBoardApp({
         }
         store.setCurrentNode(nodeId);
         game.load(node.fen);
-        board.position(node.fen, false);
+        renderNavigatedPosition(node.fen);
         evaluateGameStatus(
             game,
             nodeId === loadedMainLineEndNodeId ? loadedGameResult : null,
@@ -331,6 +350,9 @@ export function createBoardApp({
             onDrop: handleDrop,
             onSnapEnd: () => board.position(game.fen()),
             onSnapbackEnd: () => clearLegalMoves(elements.board),
+            onMoveEnd: () => {
+                navigationAnimating = false;
+            },
         });
         window.addEventListener("resize", () => board.resize());
     };
