@@ -7,7 +7,9 @@ import {
 } from "./api/game-api.js";
 import { SNAPBACK, STANDARD_INITIAL_FEN } from "./constants.js";
 import { buildImportPayload, detectImportType, extractGameResult } from "./domain/game-import.js";
+import { getGameStatus } from "./domain/game-status.js";
 import { addNodeToTree, buildTreeFromApi, createGameNode } from "./domain/game-tree.js";
+import { getPromotionColor, PROMOTION_PIECES } from "./domain/promotion.js";
 import {
     findLastMainLineNodeId,
     findNextNodeId,
@@ -57,11 +59,27 @@ export function createBoardApp({
         saveModalError: document.querySelector("#saveGameModalError"),
         cancelSaveButton: document.querySelector("#cancelSaveGameButton"),
         confirmSaveButton: document.querySelector("#confirmSaveGameButton"),
+        promotionModal: document.querySelector("#promotionModal"),
+        promotionChoices: document.querySelector("#promotionChoices"),
+        cancelPromotionButton: document.querySelector("#cancelPromotionButton"),
     };
 
     const store = createBoardStore();
     const game = new ChessConstructor();
     let board;
+    let pendingPromotion = null;
+    let promotionReturnFocus = null;
+
+    const publishGameStatus = (status) => {
+        store.setState({ gameStatus: status });
+        renderGameResult(elements.gameResult, status);
+    };
+
+    const evaluateGameStatus = (targetGame = game, pgnResult = null) => {
+        const status = getGameStatus(targetGame, pgnResult);
+        publishGameStatus(status);
+        return status;
+    };
 
     const saveDialog = createSaveDialog({
         saveRequest: saveGame,
@@ -177,7 +195,7 @@ export function createBoardApp({
     };
 
     const handleDragStart = (source) => {
-        if (game.game_over()) {
+        if (pendingPromotion || store.getState().gameStatus?.terminal || game.game_over()) {
             return false;
         }
         const moves = game.moves({ square: source, verbose: true });
@@ -188,16 +206,12 @@ export function createBoardApp({
         return undefined;
     };
 
-    const handleDrop = (source, target) => {
-        clearLegalMoves(elements.board);
+    const commitMove = (source, target, promotion) => {
         const state = store.getState();
-        if (!state.gameId) {
-            return SNAPBACK;
-        }
-
-        const move = game.move({ from: source, to: target, promotion: "q" });
+        const move = game.move({ from: source, to: target, promotion });
         if (move === null) {
-            return SNAPBACK;
+            board.position(game.fen());
+            return false;
         }
 
         const node = createGameNode({
@@ -210,11 +224,15 @@ export function createBoardApp({
         store.addTreeNode(result);
 
         if (!result.added) {
+            evaluateGameStatus();
             renderCurrentNode(true);
-            return undefined;
+            board.position(game.fen());
+            return true;
         }
 
         renderTree();
+        evaluateGameStatus();
+        board.position(game.fen());
         queue.enqueue({
             nodeId: node.id,
             fen: node.fen,
@@ -222,6 +240,73 @@ export function createBoardApp({
             parentId: node.parentId,
         });
         queue.start();
+        return true;
+    };
+
+    const closePromotion = () => {
+        pendingPromotion = null;
+        elements.promotionModal.hidden = true;
+        board.position(game.fen());
+        promotionReturnFocus?.focus?.();
+        promotionReturnFocus = null;
+    };
+
+    const cancelPromotion = () => {
+        closePromotion();
+    };
+
+    const choosePromotion = (piece) => {
+        if (!pendingPromotion) {
+            return;
+        }
+        const { source, target } = pendingPromotion;
+        pendingPromotion = null;
+        elements.promotionModal.hidden = true;
+        commitMove(source, target, piece);
+        promotionReturnFocus = null;
+    };
+
+    const openPromotion = (source, target, color) => {
+        pendingPromotion = { source, target };
+        promotionReturnFocus = document.activeElement;
+        elements.promotionChoices.replaceChildren(...PROMOTION_PIECES.map((piece) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "promotion-choice";
+            button.dataset.piece = piece.value;
+            button.setAttribute("aria-label", `${piece.label}(으)로 프로모션`);
+
+            const symbol = document.createElement("span");
+            symbol.className = "promotion-symbol";
+            symbol.setAttribute("aria-hidden", "true");
+            symbol.textContent = piece.symbol[color];
+
+            const label = document.createElement("span");
+            label.textContent = piece.label;
+            button.append(symbol, label);
+            button.addEventListener("click", () => choosePromotion(piece.value));
+            return button;
+        }));
+        elements.promotionModal.hidden = false;
+        elements.promotionChoices.querySelector("button")?.focus();
+    };
+
+    const handleDrop = (source, target) => {
+        clearLegalMoves(elements.board);
+        const state = store.getState();
+        if (!state.gameId || state.gameStatus?.terminal) {
+            return SNAPBACK;
+        }
+
+        const promotionColor = getPromotionColor(game, source, target);
+        if (promotionColor) {
+            openPromotion(source, target, promotionColor);
+            return SNAPBACK;
+        }
+
+        if (!commitMove(source, target, undefined)) {
+            return SNAPBACK;
+        }
         return undefined;
     };
 
@@ -238,7 +323,7 @@ export function createBoardApp({
         window.addEventListener("resize", () => board.resize());
     };
 
-    const loadTree = async () => {
+    const loadTree = async (pgnResult = null) => {
         const { gameId } = store.getState();
         if (!gameId) {
             return;
@@ -248,6 +333,11 @@ export function createBoardApp({
         queue.clear();
         store.replaceTree(tree);
         renderTree();
+        const lastNodeId = findLastMainLineNodeId(tree.nodes, tree.rootNodeId);
+        const statusGame = lastNodeId
+            ? new ChessConstructor(tree.nodes[lastNodeId].fen)
+            : new ChessConstructor(store.getState().initialFen);
+        evaluateGameStatus(statusGame, pgnResult);
         moveFirst();
         queue.enqueueAll(tree.analysisTasks);
         queue.start();
@@ -287,7 +377,7 @@ export function createBoardApp({
             return;
         }
 
-        renderGameResult(elements.gameResult, extractGameResult(input));
+        const importedResult = type === "pgn" ? extractGameResult(input) : null;
         const payload = buildImportPayload({
             input,
             type,
@@ -306,7 +396,7 @@ export function createBoardApp({
             renderResultMessage(elements.result, "✅ DB 연동 및 분석 시작!", "success");
             store.setState({ saveStatus: "ready" });
             renderSaveButton(elements.saveButton, "ready");
-            await loadTree();
+            await loadTree(importedResult);
         } catch (error) {
             store.setState({ lastError: error });
             renderResultMessage(elements.result, error.message);
@@ -371,6 +461,35 @@ export function createBoardApp({
                 first.focus();
             }
         });
+        elements.cancelPromotionButton.addEventListener("click", cancelPromotion);
+        elements.promotionModal.addEventListener("click", (event) => {
+            if (event.target === elements.promotionModal) {
+                cancelPromotion();
+            }
+        });
+        elements.promotionModal.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                cancelPromotion();
+                return;
+            }
+            if (event.key !== "Tab") {
+                return;
+            }
+            const focusable = [
+                ...elements.promotionChoices.querySelectorAll("button"),
+                elements.cancelPromotionButton,
+            ];
+            const first = focusable[0];
+            const last = focusable.at(-1);
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
         elements.history.addEventListener("click", (event) => {
             const move = event.target.closest(".move-clickable");
             if (move) {
@@ -378,6 +497,9 @@ export function createBoardApp({
             }
         });
         document.addEventListener("keydown", (event) => {
+            if (!elements.promotionModal.hidden || !elements.saveModal.hidden) {
+                return;
+            }
             if (document.activeElement?.matches("input, textarea")) {
                 return;
             }

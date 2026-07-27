@@ -22,6 +22,13 @@ export function renderResultMessage(element, text, type = "normal") {
     element.textContent = text;
 }
 
-export function renderGameResult(element, result) {
-    element.textContent = result ? `결과: ${result}` : "";
+export function renderGameResult(element, status) {
+    element.className = "game-result";
+    if (!status) {
+        element.textContent = "";
+        return;
+    }
+    element.textContent = status.label;
+    element.classList.toggle("is-terminal", status.terminal);
+    element.classList.toggle("is-check", status.type === "check");
 }

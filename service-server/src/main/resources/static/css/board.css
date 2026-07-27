@@ -155,7 +155,9 @@ button:hover { filter: brightness(1.1); }
 #importData { width: 100%; padding: 10px; box-sizing: border-box; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
 #importBtn { background-color: #f39c12; width: 100%; }
 #result { color: #666; font-size: 0.9em; }
-.game-result { font-weight: bold; color: #27ae60; margin-top: 15px; text-align: center; font-size: 1.1em; }
+.game-result { min-height: 24px; font-weight: bold; color: #59636d; margin-top: 15px; text-align: center; font-size: 1.1em; }
+.game-result.is-terminal { color: #c0392b; }
+.game-result.is-check { color: #d35400; }
 #permanentSaveBtn { background-color: #e74c3c; width: 100%; padding: 10px; font-size: 0.9em; display: none; margin-top: 15px; }
 #permanentSaveBtn.is-saved { background-color: #95a5a6; }
 .board-modal-backdrop { position: fixed; inset: 0; z-index: 1000; padding: 20px; background: rgba(15, 23, 42, 0.58); display: grid; place-items: center; }
@@ -171,6 +173,17 @@ button:hover { filter: brightness(1.1); }
 .modal-primary-button { border: 0; background: #2980b9; color: white; }
 .modal-secondary-button { border: 1px solid #bdc3c7; background: white; color: #34495e; }
 .modal-primary-button:disabled, .modal-secondary-button:disabled { opacity: 0.6; cursor: wait; }
+.promotion-dialog { max-width: 520px; }
+.promotion-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
+.promotion-choice {
+    min-width: 0;
+    padding: 12px 8px;
+    border: 2px solid #dbe4ea;
+    background: #f8fafc;
+    color: #2c3e50;
+}
+.promotion-choice:hover, .promotion-choice:focus-visible { border-color: #3498db; background: #ebf5fb; }
+.promotion-symbol { display: block; margin-bottom: 4px; font-size: 2.4rem; line-height: 1; }
 #recommendSection { padding: 15px; }
 .recommend-title { font-size: 1em; margin-bottom: 10px; color: #2c3e50; }
 #topMovesList { display: flex; flex-direction: column; gap: 8px; }
@@ -207,4 +220,5 @@ h4 { margin-top: 0; margin-bottom: 15px; color: #333; font-size: 1.2em; }
     #myBoard { width: calc(100% - 45px); }
     .history-box { height: 350px; }
     .top-controls { flex-direction: column; }
+    .promotion-choices { grid-template-columns: repeat(2, 1fr); }
 }
