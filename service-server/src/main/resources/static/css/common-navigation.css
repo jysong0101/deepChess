@@ -1,0 +1,43 @@
+.site-home-link {
+    position: fixed;
+    z-index: 900;
+    top: 16px;
+    left: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 999px;
+    background: #2c3e50;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    font: 700 0.95rem/1 "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    text-decoration: none;
+}
+
+.site-home-link:hover {
+    background: #1a252f;
+}
+
+.site-home-link:focus-visible {
+    outline: 3px solid #74b9ff;
+    outline-offset: 3px;
+}
+
+body.has-site-home-link {
+    padding-top: 52px;
+}
+
+@media (max-width: 600px) {
+    .site-home-link {
+        top: 10px;
+        left: 10px;
+        min-height: 40px;
+    }
+
+    body.has-site-home-link {
+        padding-top: 48px;
+    }
+}

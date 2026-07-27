@@ -13,6 +13,7 @@ export function createBoardStore() {
         currentAnalysisNodeId: null,
         mode: null,
         saveStatus: "hidden",
+        gameStatus: null,
         lastError: null,
     };
 
@@ -32,6 +33,7 @@ export function createBoardStore() {
                 analysisQueue: [],
                 analysisStatus: "idle",
                 currentAnalysisNodeId: null,
+                gameStatus: null,
                 lastError: null,
             });
         },
