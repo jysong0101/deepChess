@@ -24,10 +24,9 @@ public class MainController {
 
     @GetMapping(value = "/", produces = "text/html;charset=UTF-8")
     public String home(@AuthenticationPrincipal OAuth2User oAuth2User) {
-        boolean isLoggedIn = (oAuth2User != null);
         User user = null;
 
-        if (isLoggedIn) {
+        if (oAuth2User != null) {
             String googleUid = oAuth2User.getAttribute("sub");
             user = userRepository.findByGoogleUid(googleUid).orElse(null);
             
@@ -46,7 +45,7 @@ public class MainController {
 
         html.append("<h1 style='color:white; margin-top:0; margin-bottom:15px; font-size: 2.8em; letter-spacing: -1px;'>♟️ DeepChess</h1>");
 
-        if (!isLoggedIn) {
+        if (user == null) {
             // [상태 1] 비로그인
             html.append("<p style='color:#bdc3c7; margin-bottom:40px; font-size:1.1em; line-height:1.6;'>AI 기반 체스 기보 분석 및<br>시뮬레이션 플랫폼입니다.</p>")
                 .append("<a href='/oauth2/authorization/google' style='display:flex; justify-content:center; align-items:center; padding:15px; background-color:#ffffff; color:#333; text-decoration:none; border-radius:8px; font-weight:bold; font-size:1.1em; transition:0.2s; box-shadow:0 4px 6px rgba(0,0,0,0.1); width:100%; box-sizing:border-box;'>")

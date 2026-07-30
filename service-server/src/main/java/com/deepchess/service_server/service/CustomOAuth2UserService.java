@@ -37,15 +37,15 @@ public class CustomOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
         String profileImage = (String) attributes.get("picture");
 
         // DB에 없으면 신규 가입(저장), 있으면 기존 정보 조회
-        User user = userRepository.findByGoogleUid(googleUid)
+        userRepository.findByGoogleUid(googleUid)
                 .orElseGet(() -> userRepository.save(
-                        User.builder()
-                                .email(email)
-                                .googleUid(googleUid)
-                                .nickname(nickname)
-                                .profileImage(profileImage)
-                                .isProfileSet(false) // 💡 신규 유저는 프로필 설정 '미완료' 상태로 생성
-                                .build()
+                    User.builder()
+                        .email(email)
+                        .googleUid(googleUid)
+                        .nickname(nickname)
+                        .profileImage(profileImage)
+                        .isProfileSet(false) // 💡 신규 유저는 프로필 설정 '미완료' 상태로 생성
+                        .build()
                 ));
 
         return new DefaultOAuth2User(
