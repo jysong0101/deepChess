@@ -31,6 +31,7 @@ import {
     setVisible,
 } from "./ui/controls-view.js";
 import { renderActiveMove, renderMoveTree } from "./ui/move-tree-view.js";
+import { createToast } from "./ui/toast.js";
 
 function parseNodeId(rawId) {
     return Number.isNaN(Number(rawId)) ? rawId : Number(rawId);
@@ -66,6 +67,9 @@ export function createBoardApp({
         promotionModal: document.querySelector("#promotionModal"),
         promotionChoices: document.querySelector("#promotionChoices"),
         cancelPromotionButton: document.querySelector("#cancelPromotionButton"),
+        saveToast: document.querySelector("#saveToast"),
+        saveToastMessage: document.querySelector("#saveToastMessage"),
+        closeSaveToastButton: document.querySelector("#closeSaveToastButton"),
     };
 
     const store = createBoardStore();
@@ -76,6 +80,21 @@ export function createBoardApp({
     let loadedMainLineEndNodeId = null;
     let loadedGameResult = null;
     let navigationAnimating = false;
+
+    const saveToast = createToast({
+        show(message) {
+            elements.saveToastMessage.textContent = message;
+            elements.saveToast.classList.remove("is-leaving");
+            elements.saveToast.hidden = false;
+        },
+        startHiding() {
+            elements.saveToast.classList.add("is-leaving");
+        },
+        hide() {
+            elements.saveToast.hidden = true;
+            elements.saveToast.classList.remove("is-leaving");
+        },
+    });
 
     const publishGameStatus = (status) => {
         store.setState({ gameStatus: status });
@@ -121,7 +140,7 @@ export function createBoardApp({
             },
         },
         onSaved(response) {
-            window.alert(response.message);
+            saveToast.show(response.message);
             store.setState({ saveStatus: "saved" });
             renderSaveButton(elements.saveButton, "saved");
         },
@@ -504,6 +523,7 @@ export function createBoardApp({
             }
         });
         elements.cancelPromotionButton.addEventListener("click", cancelPromotion);
+        elements.closeSaveToastButton.addEventListener("click", saveToast.hide);
         elements.promotionModal.addEventListener("click", (event) => {
             if (event.target === elements.promotionModal) {
                 cancelPromotion();
