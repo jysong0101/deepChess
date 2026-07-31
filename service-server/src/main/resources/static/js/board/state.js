@@ -15,6 +15,7 @@ export function createBoardStore() {
         saveStatus: "hidden",
         gameStatus: null,
         lastError: null,
+        explanationsByPositionId: {},
     };
 
     return {
@@ -35,6 +36,7 @@ export function createBoardStore() {
                 currentAnalysisNodeId: null,
                 gameStatus: null,
                 lastError: null,
+                explanationsByPositionId: {},
             });
         },
         replaceTree({ nodes, rootNodeId }) {
@@ -64,6 +66,14 @@ export function createBoardStore() {
                 return;
             }
             state.nodes[nodeId] = { ...state.nodes[nodeId], ...patch };
+        },
+        setExplanation(positionId, patch) {
+            const current = state.explanationsByPositionId[positionId] ?? {
+                status: "idle",
+                data: null,
+                error: null,
+            };
+            state.explanationsByPositionId[positionId] = { ...current, ...patch };
         },
         nextTempNodeId() {
             state.tempIdCounter += 1;

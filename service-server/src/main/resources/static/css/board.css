@@ -251,6 +251,21 @@ button:hover { filter: brightness(1.1); }
 .recommendation-item { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 8px 12px; border-radius: 6px; border: 1px solid #dee2e6; }
 .recommendation-move { font-weight: bold; font-size: 1.05em; color: #2c3e50; }
 .empty-message { color: #888; font-size: 0.9em; text-align: center; }
+.explanation-panel { padding: 18px; }
+.explanation-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.explanation-heading h4 { margin-bottom: 12px; }
+.explanation-level { padding: 3px 8px; border-radius: 999px; background: #eef6fc; color: #2471a3; font-size: 0.78rem; font-weight: 700; }
+#explanationButton { width: 100%; padding: 11px; background: #8e44ad; }
+#explanationButton:disabled { cursor: not-allowed; opacity: 0.55; filter: none; }
+.explanation-status { min-height: 20px; margin-top: 10px; color: #64748b; font-size: 0.84rem; line-height: 1.45; }
+.explanation-status.is-error { color: #c0392b; }
+.explanation-result { display: grid; gap: 12px; margin-top: 14px; }
+.explanation-section { padding-top: 10px; border-top: 1px solid #edf1f4; }
+.explanation-section h5 { margin: 0 0 6px; color: #34495e; font-size: 0.9rem; }
+.explanation-section p, .explanation-section ul { margin: 0; color: #536471; font-size: 0.86rem; line-height: 1.55; }
+.explanation-section ul { padding-left: 20px; }
+.explanation-concepts { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 !important; list-style: none; }
+.explanation-concepts li { padding: 3px 8px; border-radius: 999px; background: #f3eaf7; color: #71368a; font-size: 0.78rem; }
 .success-message { color: #27ae60; }
 .library-message { color: #3498db; }
 h4 { margin-top: 0; margin-bottom: 15px; color: #333; font-size: 1.2em; }
