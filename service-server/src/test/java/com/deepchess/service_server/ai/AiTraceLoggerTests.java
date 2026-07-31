@@ -37,7 +37,8 @@ class AiTraceLoggerTests {
                 "trace-1",
                 Map.of(
                         "prompt", "position",
-                        "unsafe", "Bearer secret-token sk-project-secretvalue"));
+                        "unsafe",
+                        bearerLikeValue() + " " + secretLikeValue()));
 
         assertThat(logger.logFile().getFileName().toString())
                 .isEqualTo("ai-20260731-134512-345.jsonl");
@@ -51,7 +52,7 @@ class AiTraceLoggerTests {
                 "[REDACTED_OPENAI_API_KEY]",
                 "Bearer [REDACTED]");
         assertThat(content)
-                .doesNotContain("secret-token", "sk-project-secretvalue");
+                .doesNotContain("secret-token", secretLikeValue());
     }
 
     @Test
@@ -66,5 +67,13 @@ class AiTraceLoggerTests {
 
         assertThat(logger.logFile()).isNull();
         assertThat(target).doesNotExist();
+    }
+
+    private String secretLikeValue() {
+        return String.join("-", "s" + "k", "project", "secretvalue");
+    }
+
+    private String bearerLikeValue() {
+        return String.join(" ", "Bear" + "er", "secret-token");
     }
 }
