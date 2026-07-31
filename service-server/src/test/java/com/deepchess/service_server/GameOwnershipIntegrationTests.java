@@ -28,10 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.deepchess.service_server.dto.response.AnalysisResponse;
 import com.deepchess.service_server.entity.Analysis;
+import com.deepchess.service_server.entity.ChessExplanation;
 import com.deepchess.service_server.entity.Game;
 import com.deepchess.service_server.entity.Position;
 import com.deepchess.service_server.entity.User;
 import com.deepchess.service_server.repository.AnalysisRepository;
+import com.deepchess.service_server.repository.ChessExplanationRepository;
 import com.deepchess.service_server.repository.GameRepository;
 import com.deepchess.service_server.repository.PositionRepository;
 import com.deepchess.service_server.repository.UserRepository;
@@ -56,6 +58,9 @@ class GameOwnershipIntegrationTests {
 
     @Autowired
     private AnalysisRepository analysisRepository;
+
+    @Autowired
+    private ChessExplanationRepository explanationRepository;
 
     @MockitoBean
     private ChessEngineService chessEngineService;
@@ -196,6 +201,7 @@ class GameOwnershipIntegrationTests {
         Position root = savePosition(deletedGame, null, "e4");
         Position child = savePosition(deletedGame, root, "e5");
         saveAnalysis(root);
+        saveExplanation(root);
         saveAnalysis(child);
 
         Game untouchedGame = saveGame(userA, true);
@@ -208,6 +214,7 @@ class GameOwnershipIntegrationTests {
         assertThat(gameRepository.findById(deletedGame.getGameId())).isEmpty();
         assertThat(positionRepository.findByGame_GameId(deletedGame.getGameId())).isEmpty();
         assertThat(analysisRepository.countByPosition_Game_GameId(deletedGame.getGameId())).isZero();
+        assertThat(explanationRepository.countByPosition_Game_GameId(deletedGame.getGameId())).isZero();
         assertThat(gameRepository.findById(untouchedGame.getGameId())).isPresent();
         assertThat(positionRepository.findByGame_GameId(untouchedGame.getGameId())).hasSize(1);
         assertThat(analysisRepository.countByPosition_Game_GameId(untouchedGame.getGameId())).isEqualTo(1);
@@ -264,6 +271,22 @@ class GameOwnershipIntegrationTests {
                 .engineScore("0.1")
                 .bestMoveUci("e2e4")
                 .analysisDetail("{}")
+                .build());
+    }
+
+    private ChessExplanation saveExplanation(Position position) {
+        return explanationRepository.save(ChessExplanation.builder()
+                .position(position)
+                .provider("mock")
+                .modelName("mock-v1")
+                .promptVersion("v1")
+                .language("ko")
+                .explanationLevel("beginner")
+                .analysisFingerprint("a".repeat(64))
+                .explanationJson("""
+                        {"summary":"요약","whyBest":["이유"],"mainLine":"수순",
+                        "concepts":["개념"],"difficulty":"beginner"}
+                        """)
                 .build());
     }
 

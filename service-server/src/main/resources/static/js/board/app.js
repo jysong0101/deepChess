@@ -1,4 +1,5 @@
 import { analyzePosition } from "./api/analysis-api.js";
+import { requestExplanation } from "./api/explanation-api.js";
 import {
     createGame,
     fetchGameTree,
@@ -16,8 +17,12 @@ import {
     findPreviousNodeId,
 } from "./domain/navigation.js";
 import { createAnalysisQueue } from "./services/analysis-queue.js";
+import {
+    createExplanationService,
+} from "./services/explanation-service.js";
 import { createBoardStore } from "./state.js";
 import { renderEvaluation, renderRecommendations } from "./ui/analysis-view.js";
+import { renderExplanation } from "./ui/explanation-view.js";
 import {
     clearLegalMoves,
     renderCheckmateMarker,
@@ -40,6 +45,7 @@ function parseNodeId(rawId) {
 export function createBoardApp({
     ChessConstructor = window.Chess,
     ChessboardFactory = window.Chessboard,
+    explanationRequest = requestExplanation,
 } = {}) {
     const elements = {
         board: document.querySelector("#myBoard"),
@@ -47,6 +53,9 @@ export function createBoardApp({
         evalFill: document.querySelector("#evalFill"),
         evalText: document.querySelector("#evalText"),
         recommendations: document.querySelector("#topMovesList"),
+        explanationButton: document.querySelector("#explanationButton"),
+        explanationStatus: document.querySelector("#explanationStatus"),
+        explanationResult: document.querySelector("#explanationResult"),
         newGameButton: document.querySelector("#newGameBtn"),
         importSection: document.querySelector("#importSection"),
         importInput: document.querySelector("#importData"),
@@ -80,6 +89,17 @@ export function createBoardApp({
     let loadedMainLineEndNodeId = null;
     let loadedGameResult = null;
     let navigationAnimating = false;
+
+    const explanationService = createExplanationService({
+        requestExplanation: explanationRequest,
+        getState: store.getState,
+        setExplanation: store.setExplanation,
+        render: (viewState) => renderExplanation({
+            button: elements.explanationButton,
+            status: elements.explanationStatus,
+            result: elements.explanationResult,
+        }, viewState),
+    });
 
     const saveToast = createToast({
         show(message) {
@@ -155,6 +175,7 @@ export function createBoardApp({
             node?.engineScore ?? "0.0",
         );
         renderRecommendations(elements.recommendations, node?.analysisDetail ?? null);
+        explanationService.renderCurrent();
     };
 
     const renderNavigatedPosition = (fen) => {
@@ -417,6 +438,7 @@ export function createBoardApp({
                 { fill: elements.evalFill, text: elements.evalText },
                 "0.0",
             );
+            explanationService.renderCurrent();
             store.setState({ saveStatus: "ready" });
             renderSaveButton(elements.saveButton, "ready");
         } catch (error) {
@@ -481,6 +503,10 @@ export function createBoardApp({
         elements.newGameButton.addEventListener("click", handleNewGame);
         elements.importButton.addEventListener("click", handleImport);
         elements.saveButton.addEventListener("click", handleSave);
+        elements.explanationButton.addEventListener(
+            "click",
+            explanationService.requestCurrent,
+        );
         elements.cancelSaveButton.addEventListener("click", saveDialog.cancel);
         elements.confirmSaveButton.addEventListener("click", () =>
             saveDialog.confirm(elements.saveTitleInput.value));
@@ -578,6 +604,7 @@ export function createBoardApp({
     const start = async () => {
         initializeBoard();
         bindEvents();
+        explanationService.renderCurrent();
 
         const gameId = new URLSearchParams(window.location.search).get("gameId");
         if (gameId) {

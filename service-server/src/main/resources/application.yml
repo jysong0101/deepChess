@@ -1,4 +1,8 @@
 spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   profiles:
     include: oauth
   datasource:
@@ -23,3 +27,17 @@ spring:
 
 server:
   forward-headers-strategy: framework
+
+deepchess:
+  ai:
+    enabled: ${DEEPCHESS_AI_ENABLED:true}
+    provider: ${DEEPCHESS_AI_PROVIDER:mock}
+    model: ${DEEPCHESS_AI_MODEL:gpt-5-mini}
+    prompt-version: ${DEEPCHESS_AI_PROMPT_VERSION:v1}
+    max-output-tokens: ${DEEPCHESS_AI_MAX_OUTPUT_TOKENS:2000}
+    reasoning-effort: ${DEEPCHESS_AI_REASONING_EFFORT:low}
+    timeout-seconds: ${DEEPCHESS_AI_TIMEOUT_SECONDS:30}
+    trace:
+      enabled: ${DEEPCHESS_AI_TRACE_ENABLED:false}
+      directory: ${DEEPCHESS_AI_TRACE_DIR:logs/ai}
+      include-content: ${DEEPCHESS_AI_TRACE_INCLUDE_CONTENT:true}
