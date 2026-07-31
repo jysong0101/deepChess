@@ -54,6 +54,8 @@ sourceSets {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	environment 'DEEPCHESS_AI_PROVIDER', 'mock'
+	environment 'DEEPCHESS_AI_TRACE_ENABLED', 'false'
 }
 
 

@@ -22,6 +22,7 @@ public class ChessExplanationPromptBuilder {
             평가는 항상 백 관점이며 양수는 백 우세, 음수는 흑 우세다.
             메이트 점수는 강제 메이트의 방향과 의미를 정확히 설명하라.
             요청된 설명 수준과 언어에 맞추고 한국어에서는 기물명과 수 표기를 일관되게 사용하라.
+            difficulty는 beginner, intermediate, advanced 중 하나를 그대로 사용하고 번역하지 마라.
             전체 게임을 추측하지 말고 제공된 현재 포지션과 분석 정보만 사용하라.
             간결하게 작성하고 지정된 JSON 구조 외의 텍스트를 반환하지 마라.
             """;

@@ -51,7 +51,7 @@ public class OpenAiChessExplanationProvider implements ChessExplanationProvider 
                     copy(output.whyBest),
                     output.mainLine,
                     copy(output.concepts),
-                    output.difficulty,
+                    output.difficulty == null ? null : output.difficulty.value(),
                     response.inputTokens(),
                     response.cachedInputTokens(),
                     response.outputTokens(),

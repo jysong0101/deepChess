@@ -37,3 +37,7 @@ deepchess:
     max-output-tokens: ${DEEPCHESS_AI_MAX_OUTPUT_TOKENS:250}
     reasoning-effort: ${DEEPCHESS_AI_REASONING_EFFORT:low}
     timeout-seconds: ${DEEPCHESS_AI_TIMEOUT_SECONDS:30}
+    trace:
+      enabled: ${DEEPCHESS_AI_TRACE_ENABLED:false}
+      directory: ${DEEPCHESS_AI_TRACE_DIR:logs/ai}
+      include-content: ${DEEPCHESS_AI_TRACE_INCLUDE_CONTENT:true}

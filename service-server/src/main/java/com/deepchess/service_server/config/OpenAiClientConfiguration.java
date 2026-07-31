@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.deepchess.service_server.ai.AiTraceLogger;
 import com.deepchess.service_server.ai.OpenAiResponsesGateway;
 import com.deepchess.service_server.ai.SdkOpenAiResponsesGateway;
 
@@ -61,7 +62,8 @@ public class OpenAiClientConfiguration {
             havingValue = "true")
     public OpenAiResponsesGateway openAiResponsesGateway(
             OpenAIClient client,
-            AiExplanationProperties properties) {
-        return new SdkOpenAiResponsesGateway(client, properties);
+            AiExplanationProperties properties,
+            AiTraceLogger traceLogger) {
+        return new SdkOpenAiResponsesGateway(client, properties, traceLogger);
     }
 }

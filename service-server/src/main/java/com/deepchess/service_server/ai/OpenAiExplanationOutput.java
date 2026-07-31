@@ -8,5 +8,5 @@ public class OpenAiExplanationOutput {
     public List<String> whyBest;
     public String mainLine;
     public List<String> concepts;
-    public String difficulty;
+    public OpenAiExplanationDifficulty difficulty;
 }

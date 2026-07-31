@@ -4,6 +4,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties(AiExplanationProperties.class)
+@EnableConfigurationProperties({
+        AiExplanationProperties.class,
+        AiTraceProperties.class
+})
 public class AiExplanationConfiguration {
 }

@@ -13,10 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.deepchess.service_server.ai.ChessExplanationPrompt;
+import com.deepchess.service_server.ai.AiTraceLogger;
 import com.deepchess.service_server.ai.OpenAiExplanationOutput;
+import com.deepchess.service_server.ai.OpenAiExplanationDifficulty;
 import com.deepchess.service_server.ai.OpenAiExplanationResponse;
 import com.deepchess.service_server.ai.SdkOpenAiResponsesGateway;
 import com.deepchess.service_server.config.AiExplanationProperties;
+import com.deepchess.service_server.config.AiTraceProperties;
 import com.openai.client.OpenAIClient;
 import com.openai.models.responses.ResponseUsage;
 import com.openai.models.responses.StructuredResponse;
@@ -24,6 +27,8 @@ import com.openai.models.responses.StructuredResponseCreateParams;
 import com.openai.models.responses.StructuredResponseOutputItem;
 import com.openai.models.responses.StructuredResponseOutputMessage;
 import com.openai.services.blocking.ResponseService;
+
+import tools.jackson.databind.ObjectMapper;
 
 class SdkOpenAiResponsesGatewayTests {
 
@@ -64,7 +69,8 @@ class SdkOpenAiResponsesGatewayTests {
 
         SdkOpenAiResponsesGateway gateway = new SdkOpenAiResponsesGateway(
                 client,
-                properties("another-openai-model"));
+                properties("another-openai-model"),
+                disabledTraceLogger());
         OpenAiExplanationResponse result = gateway.createExplanation(prompt());
 
         ArgumentCaptor<StructuredResponseCreateParams> captor =
@@ -78,12 +84,20 @@ class SdkOpenAiResponsesGatewayTests {
                 .isEqualTo("low");
         assertThat(rawParams.store()).contains(false);
         assertThat(rawParams.instructions()).contains("instructions");
+        assertThat(rawParams.text().orElseThrow().toString())
+                .contains("beginner", "intermediate", "advanced");
         assertThat(result.output()).isSameAs(output);
         assertThat(result.inputTokens()).isEqualTo(100L);
         assertThat(result.cachedInputTokens()).isEqualTo(25L);
         assertThat(result.outputTokens()).isEqualTo(50L);
         assertThat(result.reasoningTokens()).isEqualTo(15L);
         assertThat(result.latencyMs()).isNotNegative();
+    }
+
+    private AiTraceLogger disabledTraceLogger() {
+        return new AiTraceLogger(
+                new AiTraceProperties(false, "logs/ai", true),
+                new ObjectMapper());
     }
 
     private AiExplanationProperties properties(String model) {
@@ -103,7 +117,7 @@ class SdkOpenAiResponsesGatewayTests {
         output.whyBest = List.of("이유");
         output.mainLine = "수순";
         output.concepts = List.of("개념");
-        output.difficulty = "beginner";
+        output.difficulty = OpenAiExplanationDifficulty.beginner;
         return output;
     }
 

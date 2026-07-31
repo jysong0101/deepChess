@@ -14,6 +14,7 @@ import com.deepchess.service_server.ai.ChessExplanationPrompt;
 import com.deepchess.service_server.ai.ChessExplanationResult;
 import com.deepchess.service_server.ai.OpenAiChessExplanationProvider;
 import com.deepchess.service_server.ai.OpenAiExplanationOutput;
+import com.deepchess.service_server.ai.OpenAiExplanationDifficulty;
 import com.deepchess.service_server.ai.OpenAiExplanationResponse;
 import com.deepchess.service_server.ai.OpenAiGatewayException;
 import com.deepchess.service_server.ai.OpenAiResponsesGateway;
@@ -30,7 +31,7 @@ class OpenAiChessExplanationProviderTests {
         output.whyBest = List.of("이유");
         output.mainLine = "수순";
         output.concepts = List.of("중앙 통제");
-        output.difficulty = "beginner";
+        output.difficulty = OpenAiExplanationDifficulty.beginner;
         OpenAiResponsesGateway gateway = prompt -> new OpenAiExplanationResponse(
                 output,
                 120L,
