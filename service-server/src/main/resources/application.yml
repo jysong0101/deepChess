@@ -23,3 +23,7 @@ spring:
 
 server:
   forward-headers-strategy: framework
+
+deepchess:
+  ai:
+    provider: ${DEEPCHESS_AI_PROVIDER:mock}

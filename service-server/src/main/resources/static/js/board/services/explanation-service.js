@@ -1,28 +1,3 @@
-export const MOCK_EXPLANATION = Object.freeze({
-    summary: "현재 포지션에서 백은 중앙 통제와 기물 활동성을 동시에 개선합니다.",
-    whyBest: [
-        "상대 기물의 활동 범위를 제한합니다.",
-        "다음 수에 더 강한 전술적 위협을 준비합니다.",
-    ],
-    mainLine: "최선의 대응이 이어져도 백은 주도권을 유지합니다.",
-    concepts: ["중앙 통제", "기물 활동성"],
-    difficulty: "beginner",
-    cached: false,
-});
-
-export function requestMockExplanation(
-    _request,
-    { delay = 450, schedule = setTimeout } = {},
-) {
-    return new Promise((resolve) => {
-        schedule(() => resolve({
-            ...MOCK_EXPLANATION,
-            whyBest: [...MOCK_EXPLANATION.whyBest],
-            concepts: [...MOCK_EXPLANATION.concepts],
-        }), delay);
-    });
-}
-
 export function isExplanationAvailable(node) {
     return Boolean(
         node?.dbId
@@ -34,7 +9,7 @@ export function isExplanationAvailable(node) {
 }
 
 export function createExplanationService({
-    requestExplanation = requestMockExplanation,
+    requestExplanation,
     getState,
     setExplanation,
     render,

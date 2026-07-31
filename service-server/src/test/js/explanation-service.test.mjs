@@ -4,10 +4,17 @@ import test from "node:test";
 import {
     createExplanationService,
     isExplanationAvailable,
-    MOCK_EXPLANATION,
 } from "../../main/resources/static/js/board/services/explanation-service.js";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+const MOCK_EXPLANATION = {
+    summary: "요약",
+    whyBest: ["이유"],
+    mainLine: "수순",
+    concepts: ["개념"],
+    difficulty: "beginner",
+    cached: false,
+};
 
 function createHarness({ nodes, currentNodeId, requestExplanation }) {
     const state = {

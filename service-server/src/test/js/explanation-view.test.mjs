@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MOCK_EXPLANATION } from "../../main/resources/static/js/board/services/explanation-service.js";
 import { renderExplanation } from "../../main/resources/static/js/board/ui/explanation-view.js";
+
+const MOCK_EXPLANATION = {
+    summary: "요약",
+    whyBest: ["이유"],
+    mainLine: "수순",
+    concepts: ["개념"],
+    difficulty: "beginner",
+    cached: false,
+};
 
 class FakeElement {
     constructor(tagName = "div") {

@@ -1,4 +1,5 @@
 import { analyzePosition } from "./api/analysis-api.js";
+import { requestExplanation } from "./api/explanation-api.js";
 import {
     createGame,
     fetchGameTree,
@@ -18,7 +19,6 @@ import {
 import { createAnalysisQueue } from "./services/analysis-queue.js";
 import {
     createExplanationService,
-    requestMockExplanation,
 } from "./services/explanation-service.js";
 import { createBoardStore } from "./state.js";
 import { renderEvaluation, renderRecommendations } from "./ui/analysis-view.js";
@@ -45,7 +45,7 @@ function parseNodeId(rawId) {
 export function createBoardApp({
     ChessConstructor = window.Chess,
     ChessboardFactory = window.Chessboard,
-    explanationRequest = requestMockExplanation,
+    explanationRequest = requestExplanation,
 } = {}) {
     const elements = {
         board: document.querySelector("#myBoard"),
