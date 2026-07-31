@@ -34,7 +34,7 @@ deepchess:
     provider: ${DEEPCHESS_AI_PROVIDER:mock}
     model: ${DEEPCHESS_AI_MODEL:gpt-5-mini}
     prompt-version: ${DEEPCHESS_AI_PROMPT_VERSION:v1}
-    max-output-tokens: ${DEEPCHESS_AI_MAX_OUTPUT_TOKENS:1500}
+    max-output-tokens: ${DEEPCHESS_AI_MAX_OUTPUT_TOKENS:2000}
     reasoning-effort: ${DEEPCHESS_AI_REASONING_EFFORT:low}
     timeout-seconds: ${DEEPCHESS_AI_TIMEOUT_SECONDS:30}
     trace:
