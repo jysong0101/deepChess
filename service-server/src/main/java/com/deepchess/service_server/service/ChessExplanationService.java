@@ -2,7 +2,6 @@ package com.deepchess.service_server.service;
 
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,12 +11,15 @@ import com.deepchess.service_server.ai.ChessExplanationPrompt;
 import com.deepchess.service_server.ai.ChessExplanationProvider;
 import com.deepchess.service_server.ai.ChessExplanationProviderRegistry;
 import com.deepchess.service_server.ai.ChessExplanationResult;
+import com.deepchess.service_server.config.AiExplanationProperties;
 import com.deepchess.service_server.dto.response.ChessExplanationResponse;
 import com.deepchess.service_server.entity.Analysis;
 import com.deepchess.service_server.entity.ChessExplanation;
 import com.deepchess.service_server.entity.Position;
 import com.deepchess.service_server.entity.User;
 import com.deepchess.service_server.exception.AnalysisNotReadyException;
+import com.deepchess.service_server.exception.AiFeatureDisabledException;
+import com.deepchess.service_server.exception.ChessExplanationProviderException;
 import com.deepchess.service_server.repository.AnalysisRepository;
 import com.deepchess.service_server.repository.ChessExplanationRepository;
 
@@ -36,7 +38,7 @@ public class ChessExplanationService {
     private final ChessExplanationRepository explanationRepository;
     private final AnalysisFingerprintService fingerprintService;
     private final ChessExplanationJsonCodec jsonCodec;
-    private final String promptVersion;
+    private final AiExplanationProperties properties;
     private final Object[] cacheLocks = new Object[LOCK_STRIPES];
 
     public ChessExplanationService(
@@ -47,7 +49,7 @@ public class ChessExplanationService {
             ChessExplanationRepository explanationRepository,
             AnalysisFingerprintService fingerprintService,
             ChessExplanationJsonCodec jsonCodec,
-            @Value("${deepchess.ai.prompt-version:v1}") String promptVersion) {
+            AiExplanationProperties properties) {
         this.gameAccessService = gameAccessService;
         this.analysisRepository = analysisRepository;
         this.promptBuilder = promptBuilder;
@@ -55,7 +57,7 @@ public class ChessExplanationService {
         this.explanationRepository = explanationRepository;
         this.fingerprintService = fingerprintService;
         this.jsonCodec = jsonCodec;
-        this.promptVersion = promptVersion;
+        this.properties = properties;
         for (int index = 0; index < cacheLocks.length; index += 1) {
             cacheLocks[index] = new Object();
         }
@@ -67,6 +69,9 @@ public class ChessExplanationService {
             Long positionId,
             String level,
             String language) {
+        if (!properties.enabled()) {
+            throw new AiFeatureDisabledException();
+        }
         validateOption(level, SUPPORTED_LEVELS, "설명 수준");
         validateOption(language, SUPPORTED_LANGUAGES, "언어");
 
@@ -81,7 +86,7 @@ public class ChessExplanationService {
                 analysis,
                 provider.providerName(),
                 provider.modelName(),
-                promptVersion,
+                properties.promptVersion(),
                 language,
                 level);
 
@@ -117,16 +122,30 @@ public class ChessExplanationService {
         ChessExplanationPrompt prompt =
                 promptBuilder.build(gameId, position, analysis, level, language);
         ChessExplanationResult result = provider.explain(prompt);
-        String explanationJson = jsonCodec.serialize(result);
+        String explanationJson;
+        try {
+            explanationJson = jsonCodec.serialize(result);
+        } catch (IllegalStateException exception) {
+            throw new ChessExplanationProviderException(
+                    "AI_INVALID_RESPONSE",
+                    "AI 해설 응답 형식이 올바르지 않습니다.",
+                    exception);
+        }
         ChessExplanation explanation = ChessExplanation.builder()
                 .position(position)
                 .provider(provider.providerName())
                 .modelName(provider.modelName())
-                .promptVersion(promptVersion)
+                .promptVersion(properties.promptVersion())
                 .language(language)
                 .explanationLevel(level)
                 .analysisFingerprint(fingerprint)
                 .explanationJson(explanationJson)
+                .inputTokens(result.inputTokens())
+                .cachedInputTokens(result.cachedInputTokens())
+                .outputTokens(result.outputTokens())
+                .reasoningTokens(result.reasoningTokens())
+                .estimatedCost(result.estimatedCost())
+                .latencyMs(result.latencyMs())
                 .build();
         try {
             explanationRepository.saveAndFlush(explanation);

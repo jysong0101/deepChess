@@ -34,6 +34,46 @@ class ChessExplanationJsonCodecTests {
                 .hasMessageContaining("형식");
     }
 
+    @Test
+    void malformedJsonAndMissingRequiredFieldsAreRejected() {
+        assertThatThrownBy(() -> codec.deserialize("{not-json"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("읽을 수 없습니다");
+        assertThatThrownBy(() -> codec.deserialize("""
+                {"summary":"요약","difficulty":"beginner"}
+                """))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("형식");
+    }
+
+    @Test
+    void excessiveListsLongStringsAndUnknownDifficultyAreRejected() {
+        assertInvalid(new ChessExplanationResult(
+                "요약",
+                List.of("1", "2", "3", "4", "5"),
+                "수순",
+                List.of("개념"),
+                "beginner"));
+        assertInvalid(new ChessExplanationResult(
+                "가".repeat(501),
+                List.of("이유"),
+                "수순",
+                List.of("개념"),
+                "beginner"));
+        assertInvalid(new ChessExplanationResult(
+                "요약",
+                List.of("이유"),
+                "수순",
+                List.of("개념"),
+                "expert"));
+    }
+
+    private void assertInvalid(ChessExplanationResult result) {
+        assertThatThrownBy(() -> codec.serialize(result))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("형식");
+    }
+
     private ChessExplanationResult result() {
         return new ChessExplanationResult(
                 "요약",

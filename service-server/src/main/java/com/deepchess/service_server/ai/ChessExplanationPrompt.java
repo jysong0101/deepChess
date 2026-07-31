@@ -10,5 +10,7 @@ public record ChessExplanationPrompt(
         Integer depth,
         String analysisDetail,
         String level,
-        String language) {
+        String language,
+        String instructions,
+        String userInput) {
 }

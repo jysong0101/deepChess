@@ -2,8 +2,9 @@ package com.deepchess.service_server.ai;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import com.deepchess.service_server.config.AiExplanationProperties;
 
 @Component
 public class ChessExplanationProviderRegistry {
@@ -12,7 +13,8 @@ public class ChessExplanationProviderRegistry {
 
     public ChessExplanationProviderRegistry(
             List<ChessExplanationProvider> providers,
-            @Value("${deepchess.ai.provider:mock}") String providerName) {
+            AiExplanationProperties properties) {
+        String providerName = properties.provider();
         selectedProvider = providers.stream()
                 .filter(provider -> provider.providerName().equalsIgnoreCase(providerName))
                 .findFirst()

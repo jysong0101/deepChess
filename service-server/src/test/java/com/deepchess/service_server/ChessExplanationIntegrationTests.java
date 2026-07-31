@@ -31,6 +31,7 @@ import com.deepchess.service_server.ai.ChessExplanationProvider;
 import com.deepchess.service_server.ai.ChessExplanationProviderRegistry;
 import com.deepchess.service_server.ai.ChessExplanationResult;
 import com.deepchess.service_server.ai.MockChessExplanationProvider;
+import com.deepchess.service_server.config.AiExplanationProperties;
 import com.deepchess.service_server.entity.Analysis;
 import com.deepchess.service_server.entity.ChessExplanation;
 import com.deepchess.service_server.entity.Game;
@@ -330,7 +331,16 @@ class ChessExplanationIntegrationTests {
         };
 
         assertThatThrownBy(() ->
-                new ChessExplanationProviderRegistry(List.of(provider), "unknown"))
+                new ChessExplanationProviderRegistry(
+                        List.of(provider),
+                        new AiExplanationProperties(
+                                true,
+                                "unknown",
+                                "gpt-5-mini",
+                                "v1",
+                                250,
+                                "low",
+                                30)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("unknown");
     }

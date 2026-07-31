@@ -39,6 +39,9 @@ out/
 
 # Secret Files
 application-oauth.yml
+.env
+.env.*
+!.env.example
 
 # 코드 저장 코드 및 저장 파일
 export_context.py
