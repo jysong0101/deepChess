@@ -3,7 +3,9 @@ package com.deepchess.service_server;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OAuth2LoginRequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,15 +30,20 @@ import com.deepchess.service_server.ai.ChessExplanationPrompt;
 import com.deepchess.service_server.ai.ChessExplanationProvider;
 import com.deepchess.service_server.ai.ChessExplanationProviderRegistry;
 import com.deepchess.service_server.ai.ChessExplanationResult;
+import com.deepchess.service_server.ai.MockChessExplanationProvider;
 import com.deepchess.service_server.entity.Analysis;
+import com.deepchess.service_server.entity.ChessExplanation;
 import com.deepchess.service_server.entity.Game;
 import com.deepchess.service_server.entity.Position;
 import com.deepchess.service_server.entity.User;
 import com.deepchess.service_server.repository.AnalysisRepository;
+import com.deepchess.service_server.repository.ChessExplanationRepository;
 import com.deepchess.service_server.repository.GameRepository;
 import com.deepchess.service_server.repository.PositionRepository;
 import com.deepchess.service_server.repository.UserRepository;
 import com.deepchess.service_server.service.ChessEngineService;
+
+import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,8 +65,17 @@ class ChessExplanationIntegrationTests {
     @Autowired
     private AnalysisRepository analysisRepository;
 
+    @Autowired
+    private ChessExplanationRepository explanationRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
     @MockitoBean
     private ChessEngineService chessEngineService;
+
+    @MockitoSpyBean
+    private MockChessExplanationProvider explanationProvider;
 
     private User owner;
     private User anotherUser;
@@ -67,6 +84,7 @@ class ChessExplanationIntegrationTests {
     void setUp() {
         owner = saveUser("explanation-owner");
         anotherUser = saveUser("explanation-other");
+        clearInvocations(chessEngineService, explanationProvider);
     }
 
     @Test
@@ -86,6 +104,108 @@ class ChessExplanationIntegrationTests {
                 .andExpect(jsonPath("$.cached").value(false));
 
         verify(chessEngineService, never()).analyzePosition(anyString(), anyInt());
+    }
+
+    @Test
+    void firstRequestStoresProviderResultAndSecondRequestUsesCache() throws Exception {
+        Game game = saveGame(owner);
+        Position position = savePosition(game, "e4");
+        saveAnalysis(position);
+
+        mockMvc.perform(explanationRequest(game, position, owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false));
+        mockMvc.perform(explanationRequest(game, position, owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(true))
+                .andExpect(jsonPath("$.summary").isNotEmpty());
+
+        verify(explanationProvider, times(1)).explain(
+                org.mockito.ArgumentMatchers.any(ChessExplanationPrompt.class));
+        ChessExplanation saved = explanationRepository.findAll().get(0);
+        org.assertj.core.api.Assertions.assertThat(saved.getProvider()).isEqualTo("mock");
+        org.assertj.core.api.Assertions.assertThat(saved.getModelName()).isEqualTo("mock-v1");
+        org.assertj.core.api.Assertions.assertThat(saved.getPromptVersion()).isEqualTo("v1");
+        org.assertj.core.api.Assertions.assertThat(saved.getAnalysisFingerprint()).hasSize(64);
+        org.assertj.core.api.Assertions.assertThat(saved.getExplanationJson()).contains("summary");
+        org.assertj.core.api.Assertions.assertThat(saved.getInputTokens()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getCachedInputTokens()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getOutputTokens()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getReasoningTokens()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getEstimatedCost()).isNull();
+        org.assertj.core.api.Assertions.assertThat(saved.getLatencyMs()).isNull();
+    }
+
+    @Test
+    void explanationLevelCreatesSeparateCacheEntry() throws Exception {
+        Game game = saveGame(owner);
+        Position position = savePosition(game, "e4");
+        saveAnalysis(position);
+
+        mockMvc.perform(explanationRequest(game, position, owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.difficulty").value("beginner"));
+        mockMvc.perform(post(
+                        "/api/games/{gameId}/positions/{positionId}/explanation",
+                        game.getGameId(),
+                        position.getPositionId())
+                        .with(as(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"level":"advanced","language":"ko"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.difficulty").value("advanced"))
+                .andExpect(jsonPath("$.cached").value(false));
+
+        org.assertj.core.api.Assertions.assertThat(
+                explanationRepository.countByPosition_PositionId(position.getPositionId()))
+                .isEqualTo(2);
+        verify(explanationProvider, times(2)).explain(
+                org.mockito.ArgumentMatchers.any(ChessExplanationPrompt.class));
+    }
+
+    @Test
+    void changedStockfishAnalysisCreatesSeparateCacheEntry() throws Exception {
+        Game game = saveGame(owner);
+        Position position = savePosition(game, "e4");
+        saveAnalysis(position);
+        Long gameId = game.getGameId();
+        Long positionId = position.getPositionId();
+
+        mockMvc.perform(explanationRequest(game, position, owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false));
+
+        entityManager.createNativeQuery("""
+                        update analysis
+                        set engine_score = :score, depth = :depth
+                        where position_id = :positionId
+                        """)
+                .setParameter("score", "0.75")
+                .setParameter("depth", 22)
+                .setParameter("positionId", positionId)
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post(
+                        "/api/games/{gameId}/positions/{positionId}/explanation",
+                        gameId,
+                        positionId)
+                        .with(as(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"level":"beginner","language":"ko"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false));
+
+        org.assertj.core.api.Assertions.assertThat(
+                explanationRepository.countByPosition_PositionId(positionId))
+                .isEqualTo(2);
+        verify(explanationProvider, times(2)).explain(
+                org.mockito.ArgumentMatchers.any(ChessExplanationPrompt.class));
     }
 
     @Test

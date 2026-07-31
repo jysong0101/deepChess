@@ -27,3 +27,4 @@ server:
 deepchess:
   ai:
     provider: ${DEEPCHESS_AI_PROVIDER:mock}
+    prompt-version: ${DEEPCHESS_AI_PROMPT_VERSION:v1}

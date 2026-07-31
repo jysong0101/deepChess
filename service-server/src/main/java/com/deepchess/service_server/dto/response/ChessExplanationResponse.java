@@ -13,12 +13,18 @@ public record ChessExplanationResponse(
         boolean cached) {
 
     public static ChessExplanationResponse from(ChessExplanationResult result) {
+        return from(result, false);
+    }
+
+    public static ChessExplanationResponse from(
+            ChessExplanationResult result,
+            boolean cached) {
         return new ChessExplanationResponse(
                 result.summary(),
                 result.whyBest(),
                 result.mainLine(),
                 result.concepts(),
                 result.difficulty(),
-                false);
+                cached);
     }
 }
