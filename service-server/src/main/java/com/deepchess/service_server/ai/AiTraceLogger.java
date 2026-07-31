@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,9 +31,12 @@ import tools.jackson.databind.ObjectMapper;
 public class AiTraceLogger {
 
     private static final Logger log = LoggerFactory.getLogger(AiTraceLogger.class);
+    private static final ZoneId LOG_TIME_ZONE = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter FILE_TIME =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")
-                    .withZone(ZoneOffset.UTC);
+                    .withZone(LOG_TIME_ZONE);
+    private static final DateTimeFormatter EVENT_TIME =
+            DateTimeFormatter.ISO_OFFSET_DATE_TIME.withZone(LOG_TIME_ZONE);
     private static final Pattern API_KEY =
             Pattern.compile("sk-[A-Za-z0-9_-]{8,}");
     private static final Pattern BEARER =
@@ -98,7 +101,7 @@ public class AiTraceLogger {
             return;
         }
         Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("timestamp", Instant.now(clock).toString());
+        entry.put("timestamp", EVENT_TIME.format(Instant.now(clock)));
         entry.put("event", event);
         if (traceId != null) {
             entry.put("traceId", traceId);

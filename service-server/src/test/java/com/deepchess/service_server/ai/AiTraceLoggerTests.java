@@ -40,9 +40,10 @@ class AiTraceLoggerTests {
                         "unsafe", "Bearer secret-token sk-project-secretvalue"));
 
         assertThat(logger.logFile().getFileName().toString())
-                .isEqualTo("ai-20260731-044512-345.jsonl");
+                .isEqualTo("ai-20260731-134512-345.jsonl");
         String content = Files.readString(logger.logFile());
         assertThat(content).contains(
+                "\"timestamp\":\"2026-07-31T13:45:12.345+09:00\"",
                 "\"event\":\"boot_started\"",
                 "\"event\":\"request_started\"",
                 "\"traceId\":\"trace-1\"",
